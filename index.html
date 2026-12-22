@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102c25">
+  <title>聖誕大電視</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #102c25;
+      --panel: #1c3c32;
+      --border: #426254;
+      --cream: #fff8e9;
+      --muted: #c0cfc3;
+      --gold: #f8cb73;
+      --red: #bd404b;
+      --ink: #18372d;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif;
+      font-weight: 600;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--cream); }
+    button, select { font: inherit; }
+    button, select {
+      color: inherit;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      cursor: pointer;
+    }
+    button { transition: background .15s, transform .15s, box-shadow .15s; }
+    button:not(:disabled):hover { filter: brightness(1.12); }
+    button:not(:disabled):active { transform: translateY(1px); }
+    button:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    button:disabled, select:disabled { cursor: default; opacity: .44; }
+    .app {
+      min-height: 100vh;
+      min-height: 100svh;
+      max-width: 1680px;
+      margin: auto;
+      padding: clamp(16px, 3vh, 36px) clamp(16px, 4vw, 64px);
+      display: grid;
+      grid-template-rows: auto auto minmax(270px, 1fr) auto;
+      gap: clamp(12px, 2.1vh, 24px);
+    }
+    .topbar, .top-actions { display: flex; align-items: center; gap: 12px; }
+    .topbar { justify-content: space-between; flex-wrap: wrap; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-mark { font-size: clamp(27px, 3vw, 43px); line-height: 1; }
+    h1 { margin: 0; font-weight: 850; font-size: clamp(24px, 3vw, 38px); letter-spacing: .07em; }
+    .top-actions > button { padding: 10px 15px; font-size: 15px; }
+    .top-actions { flex-wrap: wrap; }
+    .deck { color: var(--muted); font-size: 15px; white-space: nowrap; }
+    .teams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 18px); }
+    .team {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      padding: clamp(11px, 1.7vh, 20px) clamp(12px, 1.8vw, 25px);
+      min-width: 0;
+      border: 2px solid var(--border);
+      border-radius: 18px;
+    }
+    .team.active { background: #39503a; border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+    .team:disabled { opacity: 1; cursor: default; }
+    .team-name { font-size: clamp(20px, 2.8vw, 38px); font-weight: 800; white-space: nowrap; }
+    .team-label { display: block; margin-top: 4px; min-height: 19px; font-size: clamp(12px, 1.25vw, 16px); color: var(--muted); }
+    .team.active .team-label { color: var(--gold); }
+    .score { font-size: clamp(38px, 5vw, 70px); font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; }
+    .stage {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      color: var(--ink);
+      background: var(--cream);
+      border-radius: clamp(18px, 3vw, 34px);
+      padding: clamp(18px, 3vw, 38px) clamp(18px, 4vw, 54px);
+      overflow: hidden;
+      box-shadow: 0 12px 35px #061d1545;
+    }
+    .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .stage-status { font-size: clamp(15px, 1.8vw, 23px); color: #406653; }
+    .timer-block { display: flex; align-items: center; gap: 10px; }
+    .timer-label { color: #526d5b; font-size: clamp(12px, 1.2vw, 16px); }
+    .timer { font-size: clamp(36px, 5vw, 68px); font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+    .timer.urgent { color: #ae3340; }
+    .word-area { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 200px; text-align: center; padding: 24px 0; }
+    .category { font-size: clamp(16px, 2vw, 25px); color: #657c68; margin: 0 0 14px; min-height: 1.4em; }
+    .word { font-size: clamp(48px, 10vw, 164px); font-weight: 900; letter-spacing: .035em; line-height: 1.2; overflow-wrap: anywhere; margin: 0; }
+    .word.message { font-size: clamp(40px, 6.8vw, 104px); }
+    .hint { margin: 16px 0 0; font-size: clamp(17px, 2.2vw, 31px); color: #536c57; line-height: 1.45; }
+    .hint:empty { display: none; }
+    .progress { overflow: hidden; height: 10px; border-radius: 10px; background: #e2dccd; }
+    .progress-bar { height: 100%; border-radius: inherit; background: #2b794f; width: 100%; transition: width .12s linear; }
+    .progress-bar.urgent { background: var(--red); }
+    .controls { display: grid; gap: 10px; }
+    .control-row { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: clamp(8px, 1.4vw, 18px); }
+    .action { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: clamp(60px, 10vh, 91px); font-size: clamp(22px, 2.6vw, 34px); font-weight: 800; border-radius: 16px; padding: 10px; }
+    .action kbd { font: 700 clamp(14px, 1.5vw, 20px) -apple-system, BlinkMacSystemFont, sans-serif; opacity: .8; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; }
+    .start { color: #1d3526; background: var(--gold); border-color: var(--gold); }
+    .correct { background: #28764d; border-color: #4a956d; }
+    .skip { background: #923b45; border-color: #c36a70; }
+    .minor-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 15px; }
+    .round-setting { display: flex; align-items: center; gap: 9px; }
+    .round-setting select, .end-round { padding: 7px 11px; font-size: 15px; }
+    .keys { text-align: center; }
+    @media (max-width: 650px) {
+      .app { grid-template-rows: auto auto minmax(270px, 1fr) auto; }
+      .top-actions { gap: 7px; }
+      .top-actions > button { padding: 8px 10px; font-size: 13px; }
+      .deck { font-size: 13px; }
+      .team { flex-direction: column; align-items: flex-start; gap: 5px; }
+      .team-name { font-size: 20px; }
+      .team-label { min-height: 16px; }
+      .score { font-size: 38px; }
+      .action { font-size: 18px; flex-direction: column; gap: 3px; }
+      .keys { display: none; }
+    }
+    @media (min-width: 700px) and (max-height: 650px) {
+      .app { padding-top: 10px; padding-bottom: 10px; gap: 9px; grid-template-rows: auto auto minmax(190px, 1fr) auto; }
+      .team { padding-top: 6px; padding-bottom: 6px; }
+      .stage { padding-top: 14px; padding-bottom: 14px; }
+      .word-area { min-height: 120px; padding: 6px 0; }
+      .word { font-size: clamp(48px, 10vh, 104px); }
+      .word.message { font-size: clamp(36px, 6vh, 68px); }
+      .category, .hint { margin: 4px 0; }
+      .action { min-height: 52px; font-size: 21px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">🎄</span><h1>聖誕大電視</h1></div>
+      <div class="top-actions">
+        <span class="deck" id="deckCount">已出題 0 / 122</span>
+        <button type="button" id="resetBtn">重設遊戲</button>
+        <button type="button" id="fullscreenBtn">⛶ 全螢幕</button>
+      </div>
+    </header>
+
+    <section class="teams" aria-label="三組計分">
+      <button class="team" data-team="0" type="button" title="選擇 A 組 (1)"><span><span class="team-name">A 組</span><span class="team-label"></span></span><strong class="score">0</strong></button>
+      <button class="team" data-team="1" type="button" title="選擇 B 組 (2)"><span><span class="team-name">B 組</span><span class="team-label"></span></span><strong class="score">0</strong></button>
+      <button class="team" data-team="2" type="button" title="選擇 C 組 (3)"><span><span class="team-name">C 組</span><span class="team-label"></span></span><strong class="score">0</strong></button>
+    </section>
+
+    <section class="stage" aria-label="遊戲題目">
+      <div class="stage-top">
+        <span class="stage-status" id="stageStatus">準備中</span>
+        <div class="timer-block"><span class="timer-label">剩餘</span><span id="timer" class="timer" role="timer">1:30</span></div>
+      </div>
+      <div class="word-area" aria-live="polite">
+        <p class="category" id="category"></p>
+        <h2 class="word message" id="word">準備好未？</h2>
+        <p class="hint" id="hint">猜題者背向電視，組員用動作提示。</p>
+      </div>
+      <div class="progress" role="presentation"><div id="progressBar" class="progress-bar"></div></div>
+    </section>
+
+    <section class="controls" aria-label="主持人操作">
+      <div class="control-row">
+        <button class="action skip" id="skipBtn" type="button">跳題 <kbd>←</kbd></button>
+        <button class="action start" id="mainBtn" type="button"><span id="mainBtnLabel">開始回合</span> <kbd>空白鍵</kbd></button>
+        <button class="action correct" id="correctBtn" type="button">答中 +1 <kbd>→</kbd></button>
+      </div>
+      <div class="minor-row">
+        <label class="round-setting" for="duration">每輪時間
+          <select id="duration">
+            <option value="30">30 秒</option><option value="60">60 秒</option><option value="90" selected>90 秒</option><option value="120">120 秒</option>
+          </select>
+        </label>
+        <span class="keys">按 1、2、3 選組　·　F 全螢幕</span>
+        <button class="end-round" id="endBtn" type="button">結束回合</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+
+    const questionGroups = {
+      '香港美食': [
+        '菠蘿包', '蛋撻', '雞蛋仔', '曲奇', '豬腩肉'
+      ],
+      '日常用品': [
+        '雨遮', '風筒', '眼鏡', '銀包', '剪刀'
+      ],
+      '活動及運動': [
+        '打麻雀', '搭地鐵', '揸車', '放風箏'
+      ],
+      '動物': [
+        '狗', '貓', '企鵝', '長臂猿', '海獅'
+      ],
+      '聖誕及人物': [
+        '聖誕老人', '雪人', '廚師', '蘇老闆', '初戀情人'
+      ],
+      '趣味題目': [
+        '腹肌', '辣身舞', '太監', '絲帶舞', '後空翻', '豎琴', '巫婆', '搖搖板', '拜拜肉', '狗仔式',
+        '採礦', '兜巴星', '阿飄', '吹笛', '鉸剪腳', '小兒麻痺症', '口琴', '吹蕭', '扒龍舟', '一起森巴舞',
+        '生痔瘡', '打茄輪', '氹氹轉', '相撲手', '反白眼', '拉筋', '一字馬', '蜘蛛俠', '醉拳', '騎膊馬',
+        '鋼管舞'
+      ],
+      '香港地點': [
+        '葵涌', '黃竹坑', '青山'
+      ],
+      '爆笑情景': [
+        '踩屎', '放臭屁', '食芥末', '嗆親', '中六合彩', '甩褲', '飲醉酒', '笑到喊', '瀨尿', '扭親腰',
+        '流口水', '曱甴', '急屎', '鼻敏感'
+      ],
+      '多人動作': [
+        '拔河', '二人三足', '搶凳仔', '包剪揼', '英雄救美', '求婚', '追小偷', '過山車', '鬥雞眼', '捉迷藏',
+        '夾公仔'
+      ],
+      '香港地道情景': [
+        '爭埋單', '搭小巴叫落車', '買六合彩', '打邊爐', '叫外賣', '走鬼', '蛇王', '打小人', '唱K搶咪', '燒嘢食',
+        '打冷', '自摸'
+      ],
+      '表演及搞笑動作': [
+        '太空漫步', '跳草裙舞', '跳芭蕾舞', '拉丁舞', '打太極', '無影腳', '耍雙截棍', '做掌上壓', '仰臥起坐', '吞劍',
+        '噴火', '木乃伊'
+      ],
+      'SoYumi Bakery': [
+        '蜂巢蛋卷', '士多啤梨蛋糕', '龍眼蛋糕', '焙茶蛋糕', '開心果蛋糕', '榴槤蛋糕', '薑餅人', '唧忌廉', '打蛋白', '篩麵粉',
+        '焗蛋糕', '切蛋糕', '綁絲帶', '寫生日牌', '試食蛋糕'
+      ]
+    };
+    const questions = Object.entries(questionGroups).flatMap(([category, words]) => words.map(word => ({ category, word })));
+    const teams = ['A 組', 'B 組', 'C 組'];
+    const ui = Object.fromEntries(['deckCount', 'resetBtn', 'fullscreenBtn', 'stageStatus', 'timer', 'category', 'word', 'hint', 'progressBar', 'skipBtn', 'mainBtn', 'mainBtnLabel', 'correctBtn', 'duration', 'endBtn'].map(id => [id, document.getElementById(id)]));
+    const teamButtons = [...document.querySelectorAll('.team')];
+
+    let deck = [];
+    let cursor = 0;
+    let scores = [0, 0, 0];
+    let activeTeam = 0;
+    let status = 'ready';
+    let currentQuestion = null;
+    let roundScore = 0;
+    let remainingMs = 90000;
+    let roundDurationMs = 90000;
+    let deadline = 0;
+    let timerId = null;
+
+    function shuffle(items) {
+      const shuffled = [...items];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function stopTimer() {
+      if (timerId !== null) clearInterval(timerId);
+      timerId = null;
+    }
+
+    function renderTimer() {
+      const seconds = Math.ceil(remainingMs / 1000);
+      ui.timer.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      ui.progressBar.style.width = `${Math.max(0, remainingMs / roundDurationMs) * 100}%`;
+      const urgent = seconds <= 10 && (status === 'playing' || status === 'paused');
+      ui.timer.classList.toggle('urgent', urgent);
+      ui.progressBar.classList.toggle('urgent', urgent);
+    }
+
+    function render() {
+      const locked = status === 'playing' || status === 'paused';
+      const playing = status === 'playing';
+      teamButtons.forEach((button, index) => {
+        const selected = activeTeam === index;
+        button.classList.toggle('active', selected && status !== 'gameEnd');
+        button.setAttribute('aria-pressed', String(selected && status !== 'gameEnd'));
+        button.disabled = locked || status === 'gameEnd';
+        button.querySelector('.score').textContent = scores[index];
+        button.querySelector('.team-label').textContent = selected && status !== 'gameEnd' ? (locked ? '挑戰中' : status === 'roundEnd' ? '本輪完成' : '準備出戰') : '';
+      });
+      ui.deckCount.textContent = `已出題 ${cursor} / ${questions.length}`;
+      ui.correctBtn.disabled = !playing;
+      ui.skipBtn.disabled = !playing;
+      ui.endBtn.disabled = !locked;
+      ui.duration.disabled = locked || status === 'gameEnd';
+      ui.word.classList.toggle('message', !playing);
+      ui.category.textContent = '';
+      ui.hint.textContent = '';
+
+      if (status === 'playing') {
+        ui.stageStatus.textContent = `${teams[activeTeam]} 挑戰中 · 本輪 ${roundScore} 分`;
+        ui.category.textContent = currentQuestion.category;
+        ui.word.textContent = currentQuestion.word;
+        ui.mainBtnLabel.textContent = '暫停';
+      } else if (status === 'paused') {
+        ui.stageStatus.textContent = `${teams[activeTeam]} · 已暫停`;
+        ui.word.textContent = '暫停';
+        ui.hint.textContent = '按空白鍵繼續遊戲';
+        ui.mainBtnLabel.textContent = '繼續';
+      } else if (status === 'roundEnd') {
+        ui.stageStatus.textContent = `${teams[activeTeam]} · 回合完成`;
+        ui.word.textContent = '回合完成！';
+        ui.hint.textContent = `${teams[activeTeam]} 本輪獲得 ${roundScore} 分`;
+        ui.mainBtnLabel.textContent = `開始 ${teams[(activeTeam + 1) % teams.length]}`;
+      } else if (status === 'gameEnd') {
+        const highest = Math.max(...scores);
+        const winners = teams.filter((_, index) => scores[index] === highest);
+        ui.stageStatus.textContent = `${questions.length} 條題目已完成`;
+        ui.word.textContent = '遊戲完成！';
+        ui.hint.textContent = winners.length === 1 ? `${winners[0]} 以 ${highest} 分勝出！` : `${winners.join('、')} 同以 ${highest} 分並列第一！`;
+        ui.mainBtnLabel.textContent = '重新開始';
+      } else {
+        ui.stageStatus.textContent = `${teams[activeTeam]} · 準備中`;
+        ui.word.textContent = '準備好未？';
+        ui.hint.textContent = '猜題者背向電視，組員用動作提示。';
+        ui.mainBtnLabel.textContent = '開始回合';
+      }
+      renderTimer();
+    }
+
+    function prepareRound() {
+      stopTimer();
+      status = 'ready';
+      currentQuestion = null;
+      roundScore = 0;
+      roundDurationMs = Number(ui.duration.value) * 1000;
+      remainingMs = roundDurationMs;
+      render();
+    }
+
+    function finishRound() {
+      stopTimer();
+      status = cursor >= deck.length ? 'gameEnd' : 'roundEnd';
+      currentQuestion = null;
+      render();
+    }
+
+    function tick() {
+      if (status !== 'playing') return;
+      remainingMs = Math.max(0, deadline - performance.now());
+      if (remainingMs === 0) finishRound();
+      else renderTimer();
+    }
+
+    function runTimer() {
+      stopTimer();
+      deadline = performance.now() + remainingMs;
+      timerId = setInterval(tick, 100);
+    }
+
+    function drawQuestion() {
+      if (cursor >= deck.length) {
+        finishRound();
+        return;
+      }
+      currentQuestion = deck[cursor++];
+      render();
+    }
+
+    function startRound() {
+      if (cursor >= deck.length) return;
+      roundDurationMs = Number(ui.duration.value) * 1000;
+      remainingMs = roundDurationMs;
+      roundScore = 0;
+      status = 'playing';
+      drawQuestion();
+      runTimer();
+    }
+
+    function mainAction() {
+      switch (status) {
+        case 'ready': startRound(); break;
+        case 'playing':
+          tick();
+          if (status !== 'playing') return;
+          stopTimer();
+          status = 'paused';
+          render();
+          break;
+        case 'paused':
+          status = 'playing';
+          runTimer();
+          render();
+          break;
+        case 'roundEnd':
+          activeTeam = (activeTeam + 1) % teams.length;
+          startRound();
+          break;
+        case 'gameEnd': resetGame(true); break;
+      }
+    }
+
+    function answer(correct) {
+      if (status !== 'playing') return;
+      tick();
+      if (status !== 'playing') return;
+      if (correct) {
+        scores[activeTeam]++;
+        roundScore++;
+      }
+      drawQuestion();
+    }
+
+    function selectTeam(index) {
+      if (status !== 'ready' && status !== 'roundEnd') return;
+      activeTeam = index;
+      prepareRound();
+    }
+
+    function resetGame(ask) {
+      if (ask && !window.confirm(`確定重設遊戲？三組分數會清零，${questions.length} 條題目會重新洗牌。`)) return;
+      deck = shuffle(questions);
+      cursor = 0;
+      scores = [0, 0, 0];
+      activeTeam = 0;
+      prepareRound();
+    }
+
+    function isFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (isFullscreen()) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else {
+          const root = document.documentElement;
+          if (root.requestFullscreen) await root.requestFullscreen();
+          else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+          else throw new Error('Fullscreen unavailable');
+        }
+      } catch {
+        window.alert('瀏覽器未能開啟全螢幕，請使用瀏覽器的全螢幕功能。');
+      }
+    }
+
+    function updateFullscreenButton() {
+      ui.fullscreenBtn.textContent = isFullscreen() ? '⛶ 離開全螢幕' : '⛶ 全螢幕';
+    }
+
+    ui.mainBtn.addEventListener('click', mainAction);
+    ui.correctBtn.addEventListener('click', () => answer(true));
+    ui.skipBtn.addEventListener('click', () => answer(false));
+    ui.endBtn.addEventListener('click', () => {
+      if (status === 'playing') tick();
+      if (status === 'playing' || status === 'paused') finishRound();
+    });
+    ui.duration.addEventListener('change', () => {
+      if (status === 'ready') prepareRound();
+      else if (status === 'roundEnd') render();
+    });
+    ui.resetBtn.addEventListener('click', () => resetGame(true));
+    ui.fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+    teamButtons.forEach((button, index) => button.addEventListener('click', () => selectTeam(index)));
+
+    document.addEventListener('keydown', event => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
+      switch (event.key.toLowerCase()) {
+        case ' ': mainAction(); break;
+        case 'arrowright': answer(true); break;
+        case 'arrowleft': answer(false); break;
+        case '1': selectTeam(0); break;
+        case '2': selectTeam(1); break;
+        case '3': selectTeam(2); break;
+        case 'f': toggleFullscreen(); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+
+    resetGame(false);
+  </script>
+</body>
+</html>
